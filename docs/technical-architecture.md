@@ -10,6 +10,8 @@ The platform uses a clean separation between a static, mobile-responsive **Angul
 
 ![System Architecture Diagram](../diagrams/svg/01-system-architecture.svg)
 
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](../diagrams/src/01-system-architecture.mmd) · [PNG (3x High-Res)](../diagrams/png/01-system-architecture.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/01-system-architecture.svg)
+
 ### Origin-Aware Multi-Site Persona Routing
 
 A single FastAPI backend deployment serves both internal Samhita workflows and the public-facing **Udyog Saathi** MSME assistant. On every chat request, `site_for_request()` inspects the validated browser `Origin` / `Referer` header against configured `UDYOG_SAATHI_ORIGINS` (`https://udyogsaathi.in`, `https://www.udyogsaathi.in`):
@@ -82,7 +84,7 @@ To let prospective MSME learners experience Udyog Saathi before signing in — w
 
 ![Guest Trial Sequence Diagram](../diagrams/svg/03-guest-trial-flow.svg)
 
-> High-resolution downloads: [SVG](../diagrams/svg/03-guest-trial-flow.svg) · [PNG (3x)](../diagrams/png/03-guest-trial-flow.png) · [Mermaid Source](../diagrams/src/03-guest-trial-flow.mmd)
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](../diagrams/src/03-guest-trial-flow.mmd) · [PNG (3x High-Res)](../diagrams/png/03-guest-trial-flow.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/03-guest-trial-flow.svg)
 
 #### Multi-Layered Guest Controls
 
@@ -104,7 +106,7 @@ To let prospective MSME learners experience Udyog Saathi before signing in — w
 
 ![Signed-In RAG Chat & Export Sequence Diagram](../diagrams/svg/02-chat-rag-sequence.svg)
 
-> High-resolution downloads: [SVG](../diagrams/svg/02-chat-rag-sequence.svg) · [PNG (3x)](../diagrams/png/02-chat-rag-sequence.png) · [Mermaid Source](../diagrams/src/02-chat-rag-sequence.mmd)
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](../diagrams/src/02-chat-rag-sequence.mmd) · [PNG (3x High-Res)](../diagrams/png/02-chat-rag-sequence.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/02-chat-rag-sequence.svg)
 
 ### 4.1 Multi-Format Document Ingestion (`FileParser`)
 
@@ -168,7 +170,7 @@ Long-running document queries and exports can also be submitted asynchronously v
 
 ![Database ER Schema](../diagrams/svg/05-database-er-schema.svg)
 
-> High-resolution downloads: [SVG](../diagrams/svg/05-database-er-schema.svg) · [PNG (3x)](../diagrams/png/05-database-er-schema.png) · [Mermaid Source](../diagrams/src/05-database-er-schema.mmd)
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](../diagrams/src/05-database-er-schema.mmd) · [PNG (3x High-Res)](../diagrams/png/05-database-er-schema.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/05-database-er-schema.svg)
 
 ### 6.2 Redis 7 Key Namespaces
 

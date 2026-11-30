@@ -21,7 +21,7 @@ Udyog Saathi combines a mobile-first, 12-language **Angular 20** single-page app
 
 ![End-to-End System Architecture](diagrams/svg/01-system-architecture.svg)
 
-> High-resolution downloads: [SVG](diagrams/svg/01-system-architecture.svg) · [PNG (3x)](diagrams/png/01-system-architecture.png) · [Mermaid Source](diagrams/src/01-system-architecture.mmd)
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](diagrams/src/01-system-architecture.mmd) · [PNG (3x High-Res)](diagrams/png/01-system-architecture.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/01-system-architecture.svg)
 
 ### Core Capabilities at a Glance
 
@@ -42,7 +42,7 @@ To measure program adoption, cohort engagement, and token utilization with stake
 
 ![Usage Logs Sharing Data Flow Diagram](diagrams/svg/04-usage-logs-sharing-dfd.svg)
 
-> High-resolution downloads: [SVG](diagrams/svg/04-usage-logs-sharing-dfd.svg) · [PNG (3x)](diagrams/png/04-usage-logs-sharing-dfd.png) · [Mermaid Source](diagrams/src/04-usage-logs-sharing-dfd.mmd)
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](diagrams/src/04-usage-logs-sharing-dfd.mmd) · [PNG (3x High-Res)](diagrams/png/04-usage-logs-sharing-dfd.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/04-usage-logs-sharing-dfd.svg)
 
 ### Summary of the 4-Zone Usage Log Pipeline
 
@@ -73,7 +73,7 @@ See **[`docs/lms-moodle-integration.md`](docs/lms-moodle-integration.md)** for f
 
 ---
 
-## Repository Layout & Regenerating Diagrams
+## Repository Layout
 
 ```text
 playbook-msme-ai/
@@ -82,21 +82,13 @@ playbook-msme-ai/
 │   ├── technical-architecture.md          # Complete frontend, backend, RAG, guest & DB specification
 │   ├── usage-logs-data-flow.md            # Separate usage-log sharing specification & schemas
 │   └── lms-moodle-integration.md          # Open-source Moodle 4.1 LMS architecture & plugins
-├── diagrams/
-│   ├── src/                               # Authoritative Mermaid (.mmd) diagram sources
-│   │   ├── 01-system-architecture.mmd
-│   │   ├── 02-chat-rag-sequence.mmd
-│   │   ├── 03-guest-trial-flow.mmd
-│   │   ├── 04-usage-logs-sharing-dfd.mmd
-│   │   └── 05-database-er-schema.mmd
-│   ├── svg/                               # Rendered vector diagrams (.svg)
-│   └── png/                               # Rendered 3x high-resolution diagrams (.png)
-└── scripts/
-    └── render-diagrams.mjs                # Reproducible Mermaid -> SVG & PNG build script
-```
-
-To regenerate all `.svg` and `.png` diagrams after editing any file in `diagrams/src/`:
-
-```bash
-node scripts/render-diagrams.mjs
+└── diagrams/
+    ├── src/                               # Authoritative Mermaid (.mmd) diagram sources (interactive on GitHub)
+    │   ├── 01-system-architecture.mmd
+    │   ├── 02-chat-rag-sequence.mmd
+    │   ├── 03-guest-trial-flow.mmd
+    │   ├── 04-usage-logs-sharing-dfd.mmd
+    │   └── 05-database-er-schema.mmd
+    ├── svg/                               # Rendered vector diagrams (.svg)
+    └── png/                               # Rendered 3x high-resolution diagrams (.png)
 ```

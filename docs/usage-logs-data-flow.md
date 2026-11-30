@@ -8,7 +8,7 @@ This document specifies the dedicated **Usage Logs Data Flow** for **Udyog Saath
 
 ![Usage Logs Sharing Data Flow Diagram](../diagrams/svg/04-usage-logs-sharing-dfd.svg)
 
-> High-resolution downloads: [SVG](../diagrams/svg/04-usage-logs-sharing-dfd.svg) · [PNG (3x)](../diagrams/png/04-usage-logs-sharing-dfd.png) · [Mermaid Source](../diagrams/src/04-usage-logs-sharing-dfd.mmd)
+> Full-size & interactive views: [Interactive Zoom / Pan (Mermaid)](../diagrams/src/04-usage-logs-sharing-dfd.mmd) · [PNG (3x High-Res)](../diagrams/png/04-usage-logs-sharing-dfd.png) · [Full-Scale Raw SVG](https://raw.githubusercontent.com/musaddiq-samhita/playbook-msme-ai/main/diagrams/svg/04-usage-logs-sharing-dfd.svg)
 
 ```mermaid
 flowchart LR
