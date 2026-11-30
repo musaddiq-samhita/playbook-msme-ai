@@ -1,0 +1,56 @@
+%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#FEF3C7', 'actorBorder': '#D97706', 'actorTextColor': '#1E293B', 'signalColor': '#334155', 'noteBkgColor': '#EEF2FF', 'noteBorderColor': '#4F46E5', 'fontFamily': 'Inter, Segoe UI, sans-serif'}}}%%
+sequenceDiagram
+    autonumber
+    actor Visitor as Anonymous MSME Visitor
+    participant GuestUI as Guest Trial UI (/try)<br/>(GuestApiService)
+    participant Turnstile as Cloudflare Turnstile
+    participant API as FastAPI Guest Router<br/>(/guest/*)
+    participant Redis as Redis 7<br/>(Live Clocks, Locks & Files)
+    participant DB as PostgreSQL 16<br/>(Guest Sessions & Audit)
+    participant LLM as LiteLLM Provider
+
+    Visitor->>GuestUI: Open udyogsaathi.in/try
+    GuestUI->>GuestUI: Compute browser fingerprint
+    opt Turnstile enabled
+        GuestUI->>Turnstile: Obtain bot challenge token
+    end
+    GuestUI->>API: POST /guest/session (X-Guest-Fp, fingerprint, turnstile_token)
+    API->>API: Check Origin allowlist, IP blocklist & HMAC-SHA256(fingerprint)
+    opt Turnstile configured
+        API->>Turnstile: POST /turnstile/v0/siteverify
+    end
+    API->>Redis: Check existing live session by guest:fp:{fph}
+    API->>DB: Enforce 24h session quotas (<=1/fingerprint, <=10/IP)
+    API->>DB: Insert guest_sessions & guest_audit_events ('session_created')
+    API->>Redis: Seed guest:sess:{sid}, guest:used:{sid}=0, guest:seen:{sid}=now
+    API-->>GuestUI: Fernet X-Guest-Token + remaining_seconds=1800, messages_remaining=25
+
+    loop Every 15s while tab visible (and paused=true on tab hide/close)
+        GuestUI->>API: POST /guest/heartbeat (X-Guest-Token, X-Guest-Fp, {paused})
+        API->>Redis: Credit min(elapsed, 20s) to guest:used:{sid} (pause clock if hidden)
+        API->>DB: Sync active_seconds & last_active_at (mark 'expired' if >=1800s)
+        API-->>GuestUI: Updated {remaining_seconds, messages_remaining, server_time}
+    end
+
+    opt Ephemeral Guest File Attachment (<=3/msg, <=5/session, <=5 MB)
+        Visitor->>GuestUI: Pick PDF / DOCX / XLSX / CSV / TXT / PPTX
+        GuestUI->>API: POST /guest/files (multipart)
+        API->>API: Parse in worker thread & truncate to 15,000 chars (temp dir auto-deleted)
+        API->>Redis: Store extracted text ONLY in guest:file:{sid}:{fid} (session TTL)
+        API->>DB: Record guest_audit_events ('file_uploaded')
+        API-->>GuestUI: {file_id, filename, truncated}
+    end
+
+    Visitor->>GuestUI: Send business question
+    GuestUI->>API: POST /guest/messages ({content, file_ids})
+    API->>Redis: Check active budget, msg cap (<=25), global token cap (2M/day),<br/>rate limits (6/min/sess, 20/min/IP) & acquire guest:lock:{sid}
+    API->>Redis: Load ephemeral file texts for session
+    API->>LLM: Stream completion (Udyog Saathi + Guest Addendum, max_tokens=1024)
+    loop Stream chunks
+        LLM-->>API: Token chunk
+        API-->>GuestUI: SSE data: {"chunk": "..."}
+    end
+    Note over API,DB: Shielded finally block (runs even on client disconnect)
+    API->>DB: Insert user & assistant guest_messages, update guest_sessions & audit event
+    API->>Redis: Increment guest:tokens:{YYYY-MM-DD} & release guest:lock:{sid}
+    API-->>GuestUI: SSE data: {"guest": {remaining_seconds, messages_remaining}} + [DONE]

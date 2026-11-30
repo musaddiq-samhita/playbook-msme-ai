@@ -1,0 +1,58 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF2FF', 'primaryTextColor': '#1E293B', 'primaryBorderColor': '#4F46E5', 'lineColor': '#475569', 'secondaryColor': '#F0FDF4', 'tertiaryColor': '#FEF2F2', 'fontFamily': 'Inter, Segoe UI, sans-serif'}}}%%
+flowchart LR
+    subgraph Z1["1. Runtime Telemetry Producers (Chatbot Backend)"]
+        direction TB
+        P1["Signed-In Chat & RAG<br/>(/conversations, /upload, /jobs)"]
+        P2["Anonymous Guest Trial<br/>(/guest/session, /heartbeat, /messages, /files)"]
+        P3["LLM & HTTP Instrumentation<br/>(LLMService + Request Middleware)"]
+    end
+
+    subgraph Z2["2. Operational Stores & Retention (Internal Private Boundary)"]
+        direction TB
+        subgraph PG["PostgreSQL 16 — Operational Telemetry Tables"]
+            TUsage[("token_usage<br/>user_id, conversation_id, model,<br/>prompt/completion/total_tokens, cost, created_at")]
+            TConv[("conversations & messages<br/>owner_id, model, token counts,<br/>file_ids, output_file_id, status, created_at")]
+            TGuest[("guest_sessions & guest_messages<br/>fingerprint_hash, ip, active_seconds,<br/>message_count, tokens, end_reason, created_at")]
+            TAudit[("guest_audit_events<br/>event_type, session_id, ip, fph,<br/>request_id, details, created_at")]
+        end
+
+        RedisLive[("Redis 7 Live Counters<br/>token-budget:{user_id}:{date}<br/>guest:tokens:{date} (25-48h TTL)")]
+        AppLog[("Rotating App Logs (logs/app.log)<br/>llm_call latency/cost, HTTP status,<br/>request_id (10 MB x 5 files)")]
+        BeatPurge["Celery Beat Daily Purge<br/>purge_guest_data (Deletes guest<br/>rows older than 90 days)"]
+        AdminAPI["Internal Ops Endpoint<br/>GET /guest/admin/stats<br/>(Protected by secret-key)"]
+    end
+
+    subgraph Z3["3. De-Identification & Aggregation Pipeline (Privacy Boundary)"]
+        direction TB
+        ROExtract["Scheduled Read-Only Extract<br/>(SET default_transaction_read_only = on)"]
+
+        DropPII["PII & Content Redaction Gate<br/>DROPPED: message content, prompts,<br/>filenames, snippets, email, raw IP,<br/>user_agent, fingerprint_hash"]
+
+        Pseudonymize["Pseudonymization & Bucketing<br/>HMAC-SHA256(user_id | session_id, rotating_salt)<br/>UTC Date/Hour Buckets + k-Anonymity Filter"]
+
+        Datasets["Curated Analytics Datasets (CSV / Parquet)<br/>1. daily_usage_summary<br/>2. pseudonymized_session_metrics<br/>3. model_and_token_consumption<br/>4. feature_adoption_stats (RAG / Exports)"]
+    end
+
+    subgraph Z4["4. Partner & Program Sharing Zone"]
+        direction TB
+        ExportStore[("Analytics Object Storage Bucket<br/>usage-exports/dt=YYYY-MM-DD/*.parquet & *.csv<br/>(Scoped IAM / Time-Limited Presigned URLs)")]
+        MSElevate["Microsoft Elevate<br/>Program Impact & Adoption Reporting"]
+        MEL["Samhita MEL & Product Analytics<br/>Cohort Engagement & Cost Monitoring"]
+    end
+
+    P1 -->|Write per turn| TUsage & TConv
+    P1 -->|Update daily quota| RedisLive
+    P2 -->|Write session & turn stats| TGuest & TAudit
+    P2 -->|Update guest counters| RedisLive
+    P3 -->|Structured events| AppLog
+
+    BeatPurge -.->|90-day TTL cleanup| TGuest & TAudit
+    TGuest & TAudit -->|Live ops check| AdminAPI
+
+    TUsage & TConv & TGuest & TAudit -->|Nightly batch query| ROExtract
+    ROExtract --> DropPII
+    DropPII --> Pseudonymize
+    Pseudonymize --> Datasets
+    Datasets -->|Write partitioned files| ExportStore
+    ExportStore -->|HTTPS Presigned / Scoped Read| MSElevate
+    ExportStore -->|Dashboard & Cohort Analysis| MEL

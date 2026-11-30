@@ -1,0 +1,149 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#F8FAFC', 'primaryTextColor': '#0F172A', 'primaryBorderColor': '#475569', 'lineColor': '#64748B', 'fontFamily': 'Inter, Segoe UI, sans-serif'}}}%%
+erDiagram
+    CONVERSATIONS ||--o{ MESSAGES : contains
+    CONVERSATIONS ||--o{ CONVERSATION_FILES : attaches
+    CONVERSATIONS ||--o{ MESSAGE_CITATIONS : scopes
+    FILES ||--o{ CONVERSATION_FILES : linked_in
+    FILES ||--o{ MESSAGE_CITATIONS : cited_by
+    FILES ||--o{ JOBS : processed_by
+    MESSAGES ||--o{ MESSAGE_CITATIONS : cites
+    MESSAGES ||--o| CONVERSATION_FILES : attached_by
+    CONVERSATIONS ||--o{ TOKEN_USAGE : logs_tokens
+    GUEST_SESSIONS ||--o{ GUEST_MESSAGES : records
+    GUEST_SESSIONS ||--o{ GUEST_AUDIT_EVENTS : audits
+
+    CONVERSATIONS {
+        varchar64 id PK
+        varchar64 owner_id "Indexed (Samhita user_id)"
+        varchar512 title
+        varchar64 file_id "Primary legacy file_id"
+        varchar128 default_model
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    MESSAGES {
+        varchar64 id PK
+        varchar64 conversation_id FK
+        varchar16 role "user | assistant"
+        text content
+        varchar128 model
+        int prompt_tokens
+        int completion_tokens
+        text file_ids "JSON list of attached file IDs"
+        varchar64 output_file_id "Generated export file_id"
+        varchar32 status "streaming | completed | failed"
+        varchar64 error_code
+        text error_message
+        timestamptz created_at
+    }
+
+    FILES {
+        varchar64 id PK
+        varchar512 filename
+        varchar255 content_type
+        bigint size_bytes
+        text storage_key
+        text parsed_storage_key
+        varchar64 owner_id "Indexed"
+        varchar32 processing_status "indexed | failed"
+        int chunk_count
+        varchar64 embedding_provider
+        varchar128 embedding_model
+        int embedding_dimension
+        varchar255 embedding_collection
+        timestamptz uploaded_at
+    }
+
+    CONVERSATION_FILES {
+        varchar64 id PK
+        varchar64 conversation_id FK
+        varchar64 file_id FK
+        varchar64 owner_id
+        varchar32 scope "conversation | message"
+        boolean active
+        varchar64 attached_by_message_id FK
+        timestamptz detached_at
+        timestamptz created_at
+    }
+
+    MESSAGE_CITATIONS {
+        varchar64 id PK
+        varchar64 message_id FK
+        varchar64 conversation_id FK
+        varchar64 file_id FK
+        varchar512 filename
+        int chunk_index
+        float score
+        text snippet
+        timestamptz created_at
+    }
+
+    TOKEN_USAGE {
+        varchar64 id PK
+        varchar64 user_id "Indexed"
+        varchar64 conversation_id
+        int prompt_tokens
+        int completion_tokens
+        int total_tokens
+        varchar128 model
+        float cost
+        timestamptz created_at
+    }
+
+    JOBS {
+        varchar64 id PK
+        varchar64 file_id
+        text query
+        varchar32 output_format
+        varchar128 model
+        varchar32 status "pending | processing | complete | failed"
+        text result_path
+        varchar255 mime_type
+        varchar32 extension
+        text error_message
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    GUEST_SESSIONS {
+        varchar64 id PK
+        varchar128 fingerprint_hash "HMAC-SHA256"
+        varchar64 ip
+        varchar512 user_agent
+        timestamptz created_at
+        timestamptz expires_at "Hard 24h wall-clock limit"
+        int active_seconds "Page-visible time used (<=1800s)"
+        timestamptz last_active_at
+        timestamptz history_cleared_at "Soft New-Chat cutoff"
+        timestamptz ended_at
+        varchar32 end_reason "expired | message_cap | revoked"
+        int message_count
+        int prompt_tokens
+        int completion_tokens
+        varchar128 model
+    }
+
+    GUEST_MESSAGES {
+        varchar64 id PK
+        varchar64 session_id FK
+        varchar16 role "user | assistant"
+        text content
+        int prompt_tokens
+        int completion_tokens
+        varchar32 status "completed | partial | failed"
+        text attachments "JSON list of {id, name}"
+        timestamptz created_at
+    }
+
+    GUEST_AUDIT_EVENTS {
+        varchar64 id PK
+        varchar64 session_id
+        varchar64 event_type
+        varchar64 ip
+        varchar128 fingerprint_hash
+        varchar512 user_agent
+        varchar128 request_id
+        text details "JSON metadata"
+        timestamptz created_at
+    }

@@ -1,0 +1,117 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#EEF2FF', 'primaryTextColor': '#1E293B', 'primaryBorderColor': '#4F46E5', 'lineColor': '#475569', 'secondaryColor': '#F0FDF4', 'tertiaryColor': '#FFFBEB', 'fontFamily': 'Inter, Segoe UI, sans-serif'}}}%%
+flowchart TB
+    subgraph Users["MSME Learners & Visitors"]
+        AuthUser["Signed-In MSME Learner<br/>(Web / Mobile Browser)"]
+        GuestUser["Anonymous MSME Visitor<br/>(30-Min Active Trial)"]
+    end
+
+    subgraph Ecosystem["External Ecosystem & Identity Touchpoints"]
+        Moodle["Open-Source Moodle 4.1 LMS<br/>(github.com/moodle/moodle)<br/>AI Enablement Curriculum (Modules H1-Hn)<br/>JWT SSO Redirect & Course Progress APIs"]
+        AuthSAM["Samhita Auth SAM & UIM<br/>(OAuth 2.0 Authorize / Token / Userinfo<br/>& /v1/verify/ Token Validation)"]
+        Firebase["Google SSO<br/>(Firebase Web Auth)"]
+        Turnstile["Cloudflare Turnstile<br/>(Bot Verification)"]
+    end
+
+    subgraph Frontend["Frontend SPA — Udyog Saathi (Angular 20 + Ionic/Capacitor + NgRx)"]
+        direction TB
+        I18N["12 Indian Languages (@jsverse/transloco)<br/>EN, HI, BN, MR, TE, TA, GU, UR (RTL), KN, OR, ML, PA"]
+        Prompts["MSME Module Prompt Library (H1-Hn)<br/>Quick-Starts & '/' Slash-Command Menu"]
+        SignedUI["Signed-In Workspace (/chats, /settings)<br/>NgRx Store + Custom Fetch SSE Stream Parser<br/>Multi-File Staging (<=5) & Export Selector"]
+        GuestUI["Guest Trial UI (/try)<br/>Isolated GuestApiService (X-Guest-Token + X-Guest-Fp)<br/>15s Visibility-Aware Heartbeat & Ephemeral Uploads"]
+    end
+
+    subgraph Edge["Edge & Reverse Proxy"]
+        Nginx["Nginx TLS Reverse Proxy<br/>Static SPA Hosting + API Proxy (SSE Unbuffered)"]
+    end
+
+    subgraph Backend["Chatbot Backend — FastAPI (Python 3.12) & Celery Workers"]
+        direction TB
+        Middleware["Middleware & Guards<br/>CORS, SlowAPI Rate Limiter, X-Request-ID Loguru<br/>Origin-Aware Persona Router (Site: Udyog Saathi)"]
+
+        subgraph Routers["FastAPI Routers"]
+            RAuth["/auth<br/>OAuth URL, Callback, Refresh, /me"]
+            RConv["/conversations & /query<br/>RAG Chat, SSE Stream, Citations, Usage"]
+            RUpload["/upload & /files<br/>Ingest & Authenticated Download"]
+            RJobs["/jobs<br/>Async Job Create, Status, Result"]
+            RGuest["/guest<br/>Session, Heartbeat, Messages, Files, Stats"]
+        end
+
+        subgraph CoreServices["Core AI, RAG & Document Services"]
+            Parser["FileParser<br/>PDF (PyMuPDF + Tesseract OCR + Vision),<br/>DOCX, PPTX, XLSX, CSV, HTML, JSON, XML, Code"]
+            RAG["EmbedderService + RAGService<br/>512-char Chunks (64 overlap)<br/>MMR Retrieval (fetch_k=16 -> top_k=8)"]
+            Context["DocumentContextService + PromptBuilder<br/>6-Turn Query Rewrite & Untrusted XML Sandbox"]
+            Intent["OutputIntentService<br/>Tool-Calling Export Router + Regex Fallback"]
+            LLM["LLMService (LiteLLM + Tenacity Retries)<br/>Streaming, Usage/Cost Tracking & Instructor Schemas"]
+            Export["OutputService<br/>XLSX (xlsxwriter), PPTX (python-pptx),<br/>PDF (fpdf2 + Noto Indic Fonts), DOCX"]
+        end
+
+        subgraph Workers["Async Background Processing"]
+            CeleryWorker["Celery Worker<br/>process_query_job (Retries + Backoff)"]
+            CeleryBeat["Celery Beat Scheduler<br/>purge_guest_data (Daily 90-Day Retention)"]
+        end
+    end
+
+    subgraph Providers["External AI Model Providers"]
+        Anthropic["Anthropic<br/>Claude Sonnet 4.6 / Haiku 4.5 / Opus 4.6"]
+        OpenAI["OpenAI<br/>GPT-4o / GPT-4o Mini / text-embedding-3-small"]
+        Gemini["Google Gemini<br/>Gemini 2.0 Flash / 1.5 Pro / text-embedding-004"]
+    end
+
+    subgraph DataTier["Persistence, Cache & Vector Tier"]
+        Postgres[("PostgreSQL 16<br/>10 Tables (Alembic 0001-0009)<br/>Conversations, Messages, Citations,<br/>Files, Jobs, Token Usage, Guest & Audit")]
+        Redis[("Redis 7 (AOF)<br/>Celery Broker/Backend, User Token Budgets,<br/>Guest Live Clocks, Rate Limits, Locks & File Text")]
+        Qdrant[("Qdrant Vector DB<br/>Cosine Collections per Provider/Model/Dim")]
+        ObjStore[("Object Storage (Local / S3)<br/>Source Uploads, parsed.json,<br/>Job Artifacts & Generated Exports")]
+    end
+
+    AuthUser -->|Completes AI Courses| Moodle
+    Moodle -.->|Shared Samhita Identity & H1-Hn Modules| Prompts
+    AuthUser --> Nginx
+    GuestUser --> Nginx
+    Nginx --> SignedUI
+    Nginx --> GuestUI
+    SignedUI --> I18N
+    SignedUI --> Prompts
+    GuestUI --> I18N
+    GuestUI --> Prompts
+
+    SignedUI -->|OAuth Redirect| AuthSAM
+    SignedUI -->|Google Popup| Firebase
+    Firebase -->|ID Token Exchange| AuthSAM
+    GuestUI -->|Bot Check| Turnstile
+
+    SignedUI -->|HTTPS + access-token| Nginx
+    GuestUI -->|HTTPS + X-Guest-Token & X-Guest-Fp| Nginx
+    Nginx --> Middleware
+    Middleware --> RAuth & RConv & RUpload & RJobs & RGuest
+
+    RAuth -->|Token Exchange & /v1/verify/| AuthSAM
+    RGuest -->|Siteverify| Turnstile
+
+    RUpload --> Parser
+    Parser --> RAG
+    Parser --> ObjStore
+    RAG --> Qdrant
+    RUpload --> Postgres
+
+    RConv --> Context
+    Context --> RAG
+    RConv --> Intent
+    RConv --> LLM
+    LLM --> Export
+    Export --> ObjStore
+    RConv --> Postgres
+    RConv --> Redis
+
+    RGuest --> Parser
+    RGuest --> Redis
+    RGuest --> Postgres
+    RGuest --> LLM
+
+    RJobs -->|Enqueue| Redis
+    Redis --> CeleryWorker
+    CeleryWorker --> RAG & LLM & Export & ObjStore & Postgres
+    CeleryBeat --> Postgres
+
+    LLM --> Anthropic & OpenAI & Gemini
+    RAG -->|Embeddings| OpenAI & Gemini

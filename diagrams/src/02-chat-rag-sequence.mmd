@@ -1,0 +1,76 @@
+%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#EEF2FF', 'actorBorder': '#4F46E5', 'actorTextColor': '#1E293B', 'signalColor': '#334155', 'noteBkgColor': '#FFFBEB', 'noteBorderColor': '#D97706', 'fontFamily': 'Inter, Segoe UI, sans-serif'}}}%%
+sequenceDiagram
+    autonumber
+    actor User as Signed-In MSME Learner
+    participant SPA as Angular 20 SPA<br/>(Udyog Saathi)
+    participant API as FastAPI Backend<br/>(/upload, /conversations)
+    participant UIM as Samhita Auth SAM / UIM
+    participant Redis as Redis 7<br/>(Daily Token Budget)
+    participant Qdrant as Qdrant Vector DB
+    participant Store as Object Storage<br/>(Local / S3)
+    participant LLM as LiteLLM + Providers<br/>(Claude / GPT-4o / Gemini)
+    participant DB as PostgreSQL 16
+
+    rect rgb(240, 253, 244)
+        Note over User,DB: Phase 1 — Document Upload, Parsing & RAG Indexing (Optional, up to 5 files)
+        User->>SPA: Attach business document (PDF / DOCX / XLSX / CSV / Image)
+        SPA->>API: POST /upload (multipart file + access-token)
+        API->>UIM: GET /v1/verify/ (Bearer token)
+        UIM-->>API: Verified AuthContext (user_id, email, group)
+        API->>Store: Archive raw source file (files/{id}/source.*)
+        API->>API: FileParser.parse() (PyMuPDF / OCR / openpyxl / python-docx)
+        API->>LLM: Embed chunks (512 chars, 64 overlap)
+        API->>Qdrant: Upsert chunk vectors + payload (file_id, chunk_index, text)
+        API->>Store: Save normalized parsed.json
+        API->>DB: Upsert files row (status='indexed', chunk_count, collection)
+        API-->>SPA: 201 UploadResponse (file_id, chunk_count)
+    end
+
+    rect rgb(238, 242, 255)
+        Note over User,DB: Phase 2 — Conversation-Aware RAG, SSE Streaming & File Export
+        User->>SPA: Submit prompt (or '/' MSME module prompt) + optional export format
+        SPA->>API: POST /conversations/{id}/messages (stream=true, file_ids, output_format)
+        API->>UIM: Verify access-token
+        API->>Redis: Check token-budget:{user_id}:{YYYY-MM-DD} < 500,000
+        API->>DB: Load message history + active conversation_files
+        API->>Qdrant: MMR retrieval (fetch_k=16 -> top_k=8) using last 6 turns + prompt
+        Qdrant-->>API: Ranked chunks + similarity scores
+        API->>API: PromptBuilder (Udyog Saathi System Prompt + <uploaded_document_context_untrusted>)
+        opt No explicit output_format selected
+            API->>LLM: OutputIntentService tool-call check (xlsx / pptx / pdf / docx?)
+        end
+        API->>DB: Persist user message & attach conversation_files + streaming assistant row
+
+        alt Structured Export (XLSX or PPTX)
+            API->>LLM: instructor.complete_structured(ExcelWorkbook | PptxPresentation)
+            API->>API: Render binary via xlsxwriter / python-pptx
+            API->>Store: Upload generated/{file_id}/response.{xlsx|pptx}
+            API->>DB: Upsert generated files row
+            API-->>SPA: SSE data: {"chunk": "Generated ..."}
+        else Standard Chat or Markdown-Rendered Export (PDF / DOCX)
+            loop Stream tokens
+                LLM-->>API: Token delta
+                API-->>SPA: SSE data: {"chunk": "..."}
+            end
+            opt PDF or DOCX requested/detected
+                API->>API: OutputService render (fpdf2 + Noto Indic fonts / python-docx)
+                API->>Store: Upload generated/{file_id}/response.{pdf|docx}
+                API->>DB: Upsert generated files row
+            end
+        end
+
+        API->>DB: Finalize assistant message, insert message_citations & token_usage
+        API->>Redis: INCRBY token-budget:{user_id}:{YYYY-MM-DD} (25h TTL)
+        API-->>SPA: SSE data: {"citations": [...]}
+        opt Generated downloadable file
+            API-->>SPA: SSE data: {"file": {"file_id", "filename", "content_type", "size_bytes"}}
+        end
+        API-->>SPA: SSE data: [DONE]
+    end
+
+    opt User clicks Download on generated file
+        SPA->>API: GET /files/{output_file_id}/content (access-token)
+        API->>DB: Verify file owner_id == user_id
+        API->>Store: Download binary bytes
+        API-->>SPA: Binary stream (Content-Disposition: attachment)
+    end
