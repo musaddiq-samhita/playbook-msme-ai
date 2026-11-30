@@ -178,6 +178,8 @@ Nightly batch jobs materialize four clean **Apache Parquet / UTF-8 CSV** dataset
 | `exports_xlsx_count` | `INT64` | Generated `.xlsx` spreadsheets |
 | `guest_file_uploads_count` | `INT64` | Guest ephemeral document attachments (`event_type = 'file_uploaded'`) |
 
+> **Related — program reporting model**: For how learner progress and chatbot usage indicators sit alongside participant and project data in the Samhita data warehouse, see [`program-data-model.md`](program-data-model.md).
+
 ---
 
 ## 5. Reference Read-Only Extraction SQL

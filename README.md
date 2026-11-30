@@ -11,6 +11,7 @@ Technical architecture, data flows, telemetry sharing design, and Learning Manag
 | **[Technical Architecture Specification](docs/technical-architecture.md)** | Complete deep-dive across Frontend (Angular 20 + NgRx + 12 Indian languages), Backend (FastAPI + Celery), Dual Auth & Guest Trial modes, Multi-Modal Document Parsing & RAG (Qdrant MMR), Multi-Provider LLM routing (LiteLLM), Structured File Exports (`PDF`/`DOCX`/`PPTX`/`XLSX`), and PostgreSQL/Redis data models |
 | **[Usage Logs Sharing — Data Flow Specification](docs/usage-logs-data-flow.md)** | Dedicated specification & **Data Flow Diagram (DFD)** for capturing runtime telemetry, enforcing 90-day retention, stripping PII/chat content, pseudonymizing identifiers (`HMAC-SHA256`), and exporting aggregated CSV/Parquet usage logs for program partners |
 | **[Open-Source Moodle LMS Integration](docs/lms-moodle-integration.md)** | Overview of **Open-Source Moodle 4.1 LTS** used as the program LMS, custom JWT SSO & cohort-aware progress plugins, and curriculum alignment (`H1`–`Hn` modules) with Udyog Saathi's prompt library |
+| **[Program Data Model — Participants, Projects & MSME Learners](docs/program-data-model.md)** | Samhita data warehouse (dbt) ER diagram linking projects, implementing entities, MOUs, enrolled participants, MSME learner applications, and Moodle/chatbot progress via `samhita_id` |
 | **[Diagram Sources & Rendered Assets](diagrams/)** | Editable Mermaid sources (`diagrams/src/*.mmd`) plus rendered vector (`diagrams/svg/*.svg`) and high-resolution raster (`diagrams/png/*.png`) diagrams |
 
 ---
@@ -81,7 +82,8 @@ playbook-msme-ai/
 ├── docs/
 │   ├── technical-architecture.md          # Complete frontend, backend, RAG, guest & DB specification
 │   ├── usage-logs-data-flow.md            # Separate usage-log sharing specification & schemas
-│   └── lms-moodle-integration.md          # Open-source Moodle 4.1 LMS architecture & plugins
+│   ├── lms-moodle-integration.md          # Open-source Moodle 4.1 LMS architecture & plugins
+│   └── program-data-model.md              # Samhita DWH participant, project & MSME ER model
 └── diagrams/
     ├── src/                               # Authoritative Mermaid (.mmd) diagram sources (interactive on GitHub)
     │   ├── 01-system-architecture.mmd
@@ -90,5 +92,6 @@ playbook-msme-ai/
     │   ├── 04-usage-logs-sharing-dfd.mmd
     │   └── 05-database-er-schema.mmd
     ├── svg/                               # Rendered vector diagrams (.svg)
-    └── png/                               # Rendered 3x high-resolution diagrams (.png)
+    ├── png/                               # Rendered 3x high-resolution diagrams (.png)
+    └── pdf/                               # Source PDF of the participant/project/MSME DWH ER diagram
 ```
